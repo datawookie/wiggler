@@ -1,0 +1,26 @@
+#!/bin/bash
+
+DX=5
+DY=5
+
+MOUSE_EVENT=$(grep -E 'Handlers|Name' /proc/bus/input/devices | \
+  grep -iA 1 "mouse" | \
+  grep -oE "event[0-9]+" | \
+  head -n 1)
+
+MOUSE_DEVICE="/dev/input/$MOUSE_EVENT"
+echo "Detected Mouse at: $MOUSE_DEVICE."
+
+while true
+do
+  sudo evemu-event $MOUSE_DEVICE --type EV_REL --code REL_X --value $DX --sync
+  # Pauses between movements are essential, otherwise mouse drifts.
+  sleep 1
+  sudo evemu-event $MOUSE_DEVICE --type EV_REL --code REL_Y --value $DY --sync
+  sleep 1
+  sudo evemu-event $MOUSE_DEVICE --type EV_REL --code REL_X --value -$DX --sync
+  sleep 1
+  sudo evemu-event $MOUSE_DEVICE --type EV_REL --code REL_Y --value -$DY --sync
+
+  sleep $(( ( RANDOM % 60 )  + 30 ))
+done
